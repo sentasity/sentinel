@@ -383,9 +383,14 @@ Steps:
       Send set_fields and add_to_project only for an issue this step
       created. Retry a call once when it gets no response or a 5xx. If
       file_issue is rejected, retry it once without "type" and "labels":
-      an issue with neither still tracks the finding. A 401 means this
-      result's token is spent: stop this result. Any other rejection costs
-      only that call: record it and continue the sequence. Record in your
+      an issue with neither still tracks the finding. A 401 whose body is
+      "expired" means this result's grant has closed: stop this result. A
+      401 "unauthorized" means the request did not carry this result's own
+      pair: check that it sent this result's `tracking_id` with this
+      result's `tracking_token` (not another result's, and not empty), fix
+      it, and retry once; if that retry is also 401, stop this result.
+      Any other rejection costs only that call: record it and continue
+      the sequence. Record in your
       output, for each result, what the search found, how you classified
       it, and every call's outcome.
 
