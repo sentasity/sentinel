@@ -957,8 +957,23 @@ def handle_issue_op(event: dict) -> dict:
     # grant and a wrong token both pay for it.
     token_hash = AlertStore.hash_token(token)
     stored_hash = (grant or {}).get("token_hash") or ""
-    if not grant or not hmac.compare_digest(stored_hash, token_hash):
-        LOG.warning("rejected issue op: unknown grant or bad token")
+    # The two cases log apart, and the second names the grant it claimed, so
+    # a session that sent one result's tracking id with another's token, or
+    # a stale pair, can be traced to an alert. The answer stays the same
+    # 401 either way, so a caller learns nothing about which ids exist. The
+    # claimed id is logged with repr: it is the caller's text, bounded by
+    # the length check above, and repr keeps it to one line.
+    if not grant:
+        LOG.warning(
+            "rejected issue op: unknown grant %r",
+            tracking_id if isinstance(tracking_id, str) and len(tracking_id) <= TRACKING_ID_MAX_LENGTH else None,
+        )
+        return respond(401, "unauthorized")
+    if not hmac.compare_digest(stored_hash, token_hash):
+        LOG.warning(
+            "rejected issue op for %s: bad token for grant %s",
+            grant.get("short_id") or "", grant.get("tracking_id") or tracking_id,
+        )
         return respond(401, "unauthorized")
     short_id = str(grant.get("short_id") or "")
     # Checked on read, as `claim_batch` checks its deadline, rather than left

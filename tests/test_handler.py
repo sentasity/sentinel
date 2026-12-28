@@ -2093,6 +2093,33 @@ def test_issue_route_with_a_wrong_token_is_401_by_constant_time_compare(proxy, h
     handed_off.assert_not_called()
 
 
+def test_a_wrong_token_logs_the_alert_whose_grant_it_claimed(proxy, handed_off, caplog):
+    with caplog.at_level(logging.WARNING):
+        route(issues_event(token="other-token", **FILE_ISSUE))
+
+    lines = [r.getMessage() for r in caplog.records if "rejected issue op" in r.getMessage()]
+    assert lines == ["rejected issue op for CHECKOUT-4B2: bad token for grant t-1"]
+    assert "other-token" not in caplog.text
+    assert TRACKING_TOKEN not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("tracking_id", "logged"),
+    [("t-9", "'t-9'"), ("t\n-9", "'t\\n-9'"), (None, "None"), (7, "None"), ("t" * 65, "None")],
+)
+def test_an_unknown_grant_logs_the_claimed_id_on_one_line(
+    proxy, handed_off, caplog, tracking_id, logged
+):
+    proxy.store.get_tracking_grant.return_value = None
+    with caplog.at_level(logging.WARNING):
+        response = route(issues_event(tracking_id=tracking_id, **FILE_ISSUE))
+
+    assert status_of(response) == (401, "unauthorized")
+    lines = [r.getMessage() for r in caplog.records if "rejected issue op" in r.getMessage()]
+    assert lines == [f"rejected issue op: unknown grant {logged}"]
+    assert TRACKING_TOKEN not in caplog.text
+
+
 def test_issue_route_never_looks_up_an_oversized_tracking_id(proxy, handed_off):
     response = route(issues_event(tracking_id="t" * 65, **FILE_ISSUE))
 
