@@ -19,6 +19,11 @@ uv pip install --python .venv-cdk/bin/python -r infra/requirements.txt
 cd infra && npx cdk@2 deploy sentinel-receiver
 ```
 
+The bundle installs `requirements-lambda.txt`, which pins every package the
+function ships, transitive ones included, so a deploy never picks up a release
+the tests have not run against. To move a version, change its pin, let CI pass
+(it runs the suite on these pins), then deploy and run the health check below.
+
 The stack outputs `FunctionUrl`. Its `/sentry` route goes into the Sentry
 internal integration (`docs/SETUP-SENTRY.md`); its `/bot` route goes into the
 Azure Bot messaging endpoint (`docs/SETUP-MICROSOFT.md`).
@@ -33,7 +38,8 @@ BASE=$(aws cloudformation describe-stacks \
 curl -fsS "${BASE}health"
 ```
 
-Expected: `ok`.
+Expected: `ok`. Run it after every deploy: `cdk deploy` succeeds even when the
+function cannot start, and until it starts every alert is refused.
 
 ## Rollback
 
