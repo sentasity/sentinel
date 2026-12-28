@@ -1,4 +1,14 @@
-requests>=2.32
-PyYAML>=6.0
-sentry-sdk>=2.14
-PyJWT[crypto]>=2.9
+# Exact versions, transitive ones included: the asset is installed fresh on
+# every deploy, so an open range lets a deploy ship a release nothing here has
+# run against. Raise a pin on purpose, then check /health after deploying.
+certifi==2026.10.23
+cffi==2.1.1
+charset-normalizer==3.5.2
+cryptography==50.0.2
+idna==3.20
+pycparser==3.12
+PyJWT[crypto]==2.15.1
+PyYAML==6.0.3
+requests==2.34.2
+sentry-sdk==2.73.0
+urllib3==2.8.0

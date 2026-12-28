@@ -36,6 +36,12 @@ jobs:
       - name: Install
         run: pip install -e ".[dev]"
 
+      # The deployed function runs these exact versions, so the suite does too.
+      # Without this step it would pass on whatever the ranges resolve to today
+      # and say nothing about what a deploy ships.
+      - name: Install the versions the Lambda ships
+        run: pip install -r requirements-lambda.txt
+
       # The deployment-identifying ban patterns are a secret, not a tracked
       # file: a public ban list is an index of what it protects. A fork's run
       # is not given the secret and skips this step, so it tests the generic
